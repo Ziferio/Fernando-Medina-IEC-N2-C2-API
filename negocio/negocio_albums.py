@@ -1,0 +1,109 @@
+"""Operaciones de negocio para el recurso albums de JSONPlaceholder."""
+
+import requests
+from prettytable import PrettyTable
+
+from auxiliares.urls import albums_url
+
+
+def _respuesta_exitosa(respuesta):
+    """Indica si el código HTTP corresponde a una respuesta exitosa."""
+    return 200 <= respuesta.status_code < 300
+
+
+def get_albums(tabla:PrettyTable):
+    """Carga los álbumes en la tabla recibida y la devuelve."""
+    try:
+        respuesta = requests.get(albums_url, timeout=10)
+    except requests.exceptions.RequestException:
+        print('Error de conexión: no se pudo comunicar con la API.')
+        return tabla
+
+    if _respuesta_exitosa(respuesta) and respuesta.content:
+        tabla.field_names = ['Id','Id Usuario','Título']
+        tabla.max_width = {
+            'Id':10,
+            'Id Usuario':10,
+            'Título':60
+        }
+
+        for album in respuesta.json():
+            tabla.add_row([album['id'], album['userId'], album['title']])
+    elif _respuesta_exitosa(respuesta):
+        print('La API no devolvió álbumes.')
+    else:
+        print(f'No se pudieron obtener los álbumes. Código de respuesta: {respuesta.status_code}')
+
+    return tabla
+
+
+def get_album_by_id(album_id):
+    """Obtiene y devuelve el álbum por su ID."""
+    try:
+        respuesta = requests.get(f'{albums_url}/{album_id}', timeout=10)
+    except requests.exceptions.RequestException:
+        print('Error de conexión: no se pudo comunicar con la API.')
+        return None
+
+    if _respuesta_exitosa(respuesta) and respuesta.content:
+        return respuesta.json()
+    if _respuesta_exitosa(respuesta):
+        print(f'La API no devolvió el álbum {album_id}.')
+    else:
+        print(f'No se pudo obtener el álbum {album_id}. Código de respuesta: {respuesta.status_code}')
+
+    return None
+
+
+def post_albums(user_id, title):
+    """Crea el álbum con los datos indicados."""
+    album = {
+        'userId':user_id,
+        'title':title
+    }
+    try:
+        respuesta = requests.post(albums_url, json=album, timeout=10)
+    except requests.exceptions.RequestException:
+        print('Error de conexión: no se pudo comunicar con la API.')
+        return
+
+    if _respuesta_exitosa(respuesta):
+        print('Álbum creado con éxito:')
+        if respuesta.content:
+            print(f'Info del álbum: {respuesta.json()}')
+    else:
+        print(f'No se pudo crear el álbum. Código de respuesta: {respuesta.status_code}')
+
+
+def update_album(album_id, user_id, title):
+    """Actualiza los datos del álbum existente."""
+    album = {
+        'userId':user_id,
+        'title':title
+    }
+    try:
+        respuesta = requests.put(f'{albums_url}/{album_id}', json=album, timeout=10)
+    except requests.exceptions.RequestException:
+        print('Error de conexión: no se pudo comunicar con la API.')
+        return
+
+    if _respuesta_exitosa(respuesta):
+        print('Álbum actualizado con éxito:')
+        if respuesta.content:
+            print(f'Info del álbum: {respuesta.json()}')
+    else:
+        print(f'No se pudo actualizar el álbum. Código de respuesta: {respuesta.status_code}')
+
+
+def delete_album(album_id):
+    """Elimina el álbum indicado por su ID."""
+    try:
+        respuesta = requests.delete(f'{albums_url}/{album_id}', timeout=10)
+    except requests.exceptions.RequestException:
+        print('Error de conexión: no se pudo comunicar con la API.')
+        return
+
+    if _respuesta_exitosa(respuesta):
+        print(f'Álbum {album_id} eliminado con éxito.')
+    else:
+        print(f'No se pudo eliminar el álbum. Código de respuesta: {respuesta.status_code}')
